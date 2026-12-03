@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppsScript, AppsScriptError, type AppsScriptMiddleware } from "../src";
 
 async function failure(
-  app: { dispatch(name: string): Promise<unknown> },
-  name = "fail",
+  app: Pick<AppsScript, "dispatch">,
+  ...args: Parameters<AppsScript["dispatch"]>
 ): Promise<Error> {
   try {
-    await app.dispatch(name);
+    await app.dispatch(...args);
   } catch (cause) {
     expect(cause).toBeInstanceOf(Error);
     return cause as Error;
@@ -15,6 +15,14 @@ async function failure(
 }
 
 describe("RPC error boundary", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("exports an Error with an object constructor and an arbitrary public code", () => {
     const error = new AppsScriptError({
       code: "EMPLOYEE_ALREADY_EXISTS",
@@ -49,7 +57,7 @@ describe("RPC error boundary", () => {
         throw new DomainError("internal secret");
       },
     });
-    const error = await failure(app);
+    const error = await failure(app, "fail");
     expect(error.message).toBe(
       'GASBOOST_RPC_ERROR_V1:{"code":"EMPLOYEE_ALREADY_EXISTS","message":"Employee already exists"}',
     );
@@ -66,6 +74,74 @@ describe("RPC error boundary", () => {
       ),
     ).toEqual({ error: { name: "Error", message: error.message } });
     expect(JSON.stringify(error)).not.toContain("internal secret");
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: "syncFailure", wrap: (handler: () => never) => handler },
+    { name: "asyncFailure", wrap: (handler: () => never) => async () => handler() },
+  ])("logs the original error in $name", async ({ name, wrap }) => {
+    class StorageError extends Error {}
+    const failToReadSheet = () => {
+      throw Object.assign(
+        new StorageError(
+          'Sheet lookup failed. Authorization: Bearer header-value, "access_token": "token-value"',
+        ),
+        { cause: new Error("nested secret"), secret: "extra secret" },
+      );
+    };
+    const app = new AppsScript().call(name, wrap(failToReadSheet));
+    const error = await failure(
+      app,
+      name,
+      { id: "rpc input secret" },
+      { authorization: "rpc metadata secret" },
+    );
+
+    const message =
+      'GASBOOST_RPC_ERROR_V1:{"code":"INTERNAL_ERROR","message":"An unexpected error occurred"}';
+    expect(error.message).toBe(message);
+    expect(error.stack).toBeUndefined();
+
+    expect(console.error).toHaveBeenCalledTimes(1);
+    const [log] = vi.mocked(console.error).mock.calls[0]!;
+    expect(log).toContain(
+      `RPC "${name}" failed: StorageError: Sheet lookup failed.`,
+    );
+    expect(log).toMatch(/\n\s+at .*failToReadSheet/);
+    expect(log).toContain("[REDACTED]");
+    for (const secret of [
+      "header-value",
+      "token-value",
+      "nested secret",
+      "extra secret",
+      "rpc input secret",
+      "rpc metadata secret",
+    ]) {
+      expect(log).not.toContain(secret);
+    }
+  });
+
+  it("logs a non-Error throw by type only", async () => {
+    const app = new AppsScript().call("fail", () => {
+      throw { secret: "internal secret" };
+    });
+    await failure(app, "fail");
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '[gasboost] RPC "fail" failed: non-Error throw (object)',
+    );
+  });
+
+  it("preserves the RPC error if logging throws", async () => {
+    vi.mocked(console.error).mockImplementation(() => {
+      throw new Error("logging unavailable");
+    });
+    const app = new AppsScript().call("fail", () => {
+      throw new Error("handler failed");
+    });
+    const error = await failure(app, "fail");
+    expect(error.message).toContain('"code":"INTERNAL_ERROR"');
+    expect(error.stack).toBeUndefined();
   });
 
   it.each([
@@ -81,7 +157,7 @@ describe("RPC error boundary", () => {
     const app = new AppsScript().call("fail", () => {
       throw cause;
     });
-    const error = await failure(app);
+    const error = await failure(app, "fail");
     expect(error.message).toBe(
       'GASBOOST_RPC_ERROR_V1:{"code":"INTERNAL_ERROR","message":"An unexpected error occurred"}',
     );

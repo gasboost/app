@@ -748,6 +748,10 @@ const app = new AppsScript().use(errors).calls(employeeHandlers);
 元のメッセージ、スタック、追加プロパティは送信しません。GET / POSTは従来通りです。
 Auth / Bootstrap固有コードの分類は、それぞれのライブラリまたはConsumerが担当します。
 
+予期しない例外はRPC名とともにサーバーの `console.error` に記録します。
+`Error` は名前・メッセージ・スタックフレーム、その他のthrowは値の型を記録します。
+ログは一般的な書式の認証情報をマスクします。例外メッセージには機密情報を含めないでください。
+
 GASが独自Errorのプロパティを保持することに依存せず、`dispatch()` は失敗時に
 `GASBOOST_RPC_ERROR_V1:` + JSON形式のmessageを持つErrorをthrowします。
 JSONのフィールドは `code` と `message` のみで、Errorのstackは未設定です。
