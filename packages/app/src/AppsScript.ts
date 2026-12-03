@@ -1,4 +1,4 @@
-import { serializeRpcError } from "./AppsScriptError";
+import { AppsScriptError, serializeRpcError } from "./AppsScriptError";
 import type { RpcMetadata } from "./RpcMetadata";
 import { AppsScriptContext } from "./AppsScriptContext";
 import { AppsScriptHttpRequest } from "./AppsScriptHttpRequest";
@@ -82,6 +82,50 @@ type ValidRpcHandler<THandler extends RpcHandler, TContext> =
 type ValidRpcHandlers<THandlers extends RpcMap, TContext> = {
   [K in keyof THandlers]: ValidRpcHandler<THandlers[K], TContext>;
 };
+
+function redactRpcErrorText(text: string): string {
+  return text
+    // Unquoted Authorization values can include spaces and comma-separated parameters.
+    .replace(
+      /\b(authorization["']?[ \t]*[:=][ \t]*)(?:"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|[^\r\n]+)/gi,
+      "$1[REDACTED]",
+    )
+    .replace(
+      /\b((?:[\w-]*(?:token|secret)|password|api[-_]?key)["']?[ \t]*[:=][ \t]*)(?:"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|(?:Bearer[ \t]+)?[^\s"',;&}]+)/gi,
+      "$1[REDACTED]",
+    )
+    .replace(/\bBearer[ \t]+[^\s"',;]+/gi, "Bearer [REDACTED]")
+    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b/g, "[REDACTED]");
+}
+
+function logUnexpectedRpcError(name: string, cause: unknown): void {
+  try {
+    if (cause instanceof AppsScriptError) {
+      return;
+    }
+
+    const prefix = `[gasboost] RPC ${JSON.stringify(redactRpcErrorText(name))} failed`;
+    if (!(cause instanceof Error)) {
+      const type = cause === null ? "null" : typeof cause;
+      console.error(`${prefix}: non-Error throw (${type})`);
+      return;
+    }
+
+    const type = cause.name === "Error" ? cause.constructor.name : cause.name;
+    const summary = redactRpcErrorText(`${type}: ${cause.message}`);
+    // V8 prefixes the stack with the exception message. Keep its frames only.
+    const stack = cause.stack;
+    const frames =
+      typeof stack === "string"
+        ? stack.split(/\r?\n/).filter((line) => /^\s*at /.test(line))
+        : [];
+    console.error(
+      [`${prefix}: ${summary}`, ...frames.map(redactRpcErrorText)].join("\n"),
+    );
+  } catch {
+    // A throwing Error accessor or console must not replace the RPC response.
+  }
+}
 
 export type AppsScriptDescription = {
   readonly hasGet: boolean;
@@ -304,6 +348,7 @@ export class AppsScript<
 
       return new AppsScriptResponse(result);
     } catch (cause) {
+      logUnexpectedRpcError(name, cause);
       throw serializeRpcError(cause);
     }
   }
