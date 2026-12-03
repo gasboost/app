@@ -85,8 +85,13 @@ type ValidRpcHandlers<THandlers extends RpcMap, TContext> = {
 
 function redactRpcErrorText(text: string): string {
   return text
+    // Unquoted Authorization values can include spaces and comma-separated parameters.
     .replace(
-      /\b((?:[\w-]*token|authorization|password|secret|api[-_]?key)["']?[ \t]*[:=][ \t]*)(?:"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|(?:Bearer[ \t]+)?[^\s"',;&}]+)/gi,
+      /\b(authorization["']?[ \t]*[:=][ \t]*)(?:"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|[^\r\n]+)/gi,
+      "$1[REDACTED]",
+    )
+    .replace(
+      /\b((?:[\w-]*(?:token|secret)|password|api[-_]?key)["']?[ \t]*[:=][ \t]*)(?:"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|(?:Bearer[ \t]+)?[^\s"',;&}]+)/gi,
       "$1[REDACTED]",
     )
     .replace(/\bBearer[ \t]+[^\s"',;]+/gi, "Bearer [REDACTED]")

@@ -85,7 +85,7 @@ describe("RPC error boundary", () => {
     const failToReadSheet = () => {
       throw Object.assign(
         new StorageError(
-          'Sheet lookup failed. Authorization: Bearer header-value, "access_token": "token-value"',
+          'Sheet lookup failed. "access_token": "token-value", Authorization: Bearer header-value',
         ),
         { cause: new Error("nested secret"), secret: "extra secret" },
       );
@@ -120,6 +120,50 @@ describe("RPC error boundary", () => {
     ]) {
       expect(log).not.toContain(secret);
     }
+  });
+
+  it.each([
+    ["token=Bearer sample-token; status=401", "token=[REDACTED]; status=401"],
+    ["Authorization: Basic Zm9vOmJhcg==", "Authorization: [REDACTED]"],
+    [
+      'Authorization: Digest username="rpc-user", realm="rpc-realm", response="digest-value"',
+      "Authorization: [REDACTED]",
+    ],
+    [
+      String.raw`{"authorization":"Digest username=\"rpc-user\", response=\"digest-value\"","status":401}`,
+      '{"authorization":[REDACTED],"status":401}',
+    ],
+    [
+      "client_secret=sample-secret; status=401",
+      "client_secret=[REDACTED]; status=401",
+    ],
+    [
+      'clientSecret: "sample secret"; status=401',
+      "clientSecret: [REDACTED]; status=401",
+    ],
+  ])("redacts credentials in the message and stack (%s)", async (raw, masked) => {
+    const cause = new TypeError(
+      `Upstream request failed (401). ${raw}\nRetry exhausted.`,
+    );
+    cause.stack = [
+      `TypeError: ${cause.message}`,
+      `    at readUpstream (Sheet.ts:14:8) ${raw}`,
+      "    at fail (RPC.ts:5:2)",
+    ].join("\n");
+    const app = new AppsScript().call("fail", () => {
+      throw cause;
+    });
+
+    await failure(app, "fail");
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      [
+        `[gasboost] RPC "fail" failed: TypeError: Upstream request failed (401). ${masked}`,
+        "Retry exhausted.",
+        `    at readUpstream (Sheet.ts:14:8) ${masked}`,
+        "    at fail (RPC.ts:5:2)",
+      ].join("\n"),
+    );
   });
 
   it("logs a non-Error throw by type only", async () => {
