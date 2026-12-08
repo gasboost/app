@@ -17,3 +17,6 @@ export type { RpcMetadata } from "./RpcMetadata";
 export { AppsScriptHttpRequest } from "./AppsScriptHttpRequest";
 
 export { AppsScriptError } from "./AppsScriptError";
+
+export { AppsScriptPostRequest } from "./AppsScriptPostRequest";
+export { AppsScriptRouter } from "./AppsScriptRouter";
