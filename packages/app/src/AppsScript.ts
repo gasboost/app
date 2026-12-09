@@ -5,7 +5,7 @@ import { AppsScriptHttpRequest } from "./AppsScriptHttpRequest";
 import type { AppsScriptInvocation } from "./AppsScriptInvocation";
 import type { AppsScriptMiddleware } from "./AppsScriptMiddleware";
 import {
-  AppsScriptMiddlewareChain,
+  executeMiddlewareChain,
   type MiddlewareChainOutput,
   type ValidMiddlewareChain,
 } from "./AppsScriptMiddlewareChain";
@@ -405,7 +405,7 @@ export class AppsScript<
       invocation,
     );
 
-    return AppsScriptMiddlewareChain.execute(
+    return executeMiddlewareChain(
       context,
       () => handler(context),
       middlewares,

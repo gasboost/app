@@ -9,6 +9,11 @@ export type {
 } from "./AppsScriptInvocation";
 
 export type { AppsScriptMiddleware } from "./AppsScriptMiddleware";
+export {
+  AppsScriptMiddlewareChain,
+  type MiddlewareChainOutput,
+  type ValidMiddlewareChain,
+} from "./AppsScriptMiddlewareChain";
 
 export { AppsScriptState, type StateMap } from "./AppsScriptState";
 

@@ -116,6 +116,7 @@ jobs:
 
           rm -rf /tmp/gasboost-app-consumer
           mkdir -p /tmp/gasboost-app-consumer
+          cp packages/app/tests/consumer/backend/middleware-chain.ts /tmp/gasboost-app-consumer/
           cd /tmp/gasboost-app-consumer
 
           pnpm init
@@ -165,13 +166,14 @@ jobs:
               "types": ["google-apps-script"],
               "skipLibCheck": true
             },
-            "include": ["index.ts"]
+            "include": ["index.ts", "middleware-chain.ts"]
           }
           EOF
 
           pnpm exec tsc --noEmit
           pnpm exec tsc
           node index.js
+          node middleware-chain.js
 
       - name: Smoke test client package
         run: |

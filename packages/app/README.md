@@ -557,6 +557,18 @@ State の key と value は型安全です。
 
 State は authentication、authorization、logging、tracing など、middleware から後続処理へ invocation 単位の情報を渡す用途に利用できます。
 
+## 外部パッケージで Middleware を実行する
+
+`@gasboost/app` から `AppsScriptMiddlewareChain` を import し、
+`AppsScriptMiddlewareChain.execute(context, handler, middlewares)` に受け取った
+Context と Middleware のタプルを渡します。ハンドラが受け取る Context では、
+元の保証済み State にそのチェーンの出力 State が加わります。返り値の型は
+`unknown` です。Middleware が短絡した場合も含め、結果は呼び出し側で扱います。
+
+独自の登録 API を作る場合は、`ValidMiddlewareChain<GuaranteedState, Middlewares>`
+で Middleware の依存関係と順序を検証でき、
+`MiddlewareChainOutput<GuaranteedState, Middlewares>` で後続に保証される State を取得できます。
+
 ## Middleware をパッケージとして提供する
 
 `AppsScriptMiddleware` は public API として利用できます。

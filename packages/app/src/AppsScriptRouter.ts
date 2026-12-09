@@ -2,7 +2,7 @@ import type { AppsScriptContext } from "./AppsScriptContext";
 import type { AppsScriptHttpRequest } from "./AppsScriptHttpRequest";
 import type { AppsScriptMiddleware } from "./AppsScriptMiddleware";
 import {
-  AppsScriptMiddlewareChain,
+  executeMiddlewareChain,
   type MiddlewareChainOutput,
   type ValidMiddlewareChain,
 } from "./AppsScriptMiddlewareChain";
@@ -84,7 +84,7 @@ export class AppsScriptRouter<
       throw new Error("Route key is not registered.");
     }
 
-    const output = AppsScriptMiddlewareChain.execute(
+    const output = executeMiddlewareChain(
       context,
       () => route.handler(request, context),
       route.middlewares,
