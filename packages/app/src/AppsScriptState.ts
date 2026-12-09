@@ -1,5 +1,7 @@
 export type StateMap = Record<string, unknown>;
 
+declare const guaranteedState: unique symbol;
+
 type GuaranteedKey<
   TState extends StateMap,
   TGuaranteedState extends StateMap,
@@ -14,6 +16,9 @@ export class AppsScriptState<
   TState extends StateMap = {},
   TGuaranteedState extends StateMap = {},
 > {
+  // Keep middleware guarantees visible to assignability checks, even when
+  // the get() overloads alone cannot distinguish two State types.
+  declare readonly [guaranteedState]: TGuaranteedState;
   private state: Partial<TState> = {};
 
   public set<TKey extends keyof TState>(key: TKey, value: TState[TKey]): void {

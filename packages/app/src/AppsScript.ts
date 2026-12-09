@@ -4,8 +4,16 @@ import { AppsScriptContext } from "./AppsScriptContext";
 import { AppsScriptHttpRequest } from "./AppsScriptHttpRequest";
 import type { AppsScriptInvocation } from "./AppsScriptInvocation";
 import type { AppsScriptMiddleware } from "./AppsScriptMiddleware";
+import {
+  executeMiddlewareChain,
+  type MiddlewareChainOutput,
+  type ValidMiddlewareChain,
+} from "./AppsScriptMiddlewareChain";
 import { AppsScriptPostRequest } from "./AppsScriptPostRequest";
-import { AppsScriptResponse } from "./AppsScriptResponse";
+import {
+  AppsScriptResponse,
+  type AppsScriptHttpOutput,
+} from "./AppsScriptResponse";
 import type { StateMap } from "./AppsScriptState";
 import { AppsScriptState } from "./AppsScriptState";
 
@@ -15,7 +23,7 @@ type DoGetHandler<
 > = (
   request: AppsScriptHttpRequest,
   context: AppsScriptContext<TState, TGuaranteedState>,
-) => GoogleAppsScript.Content.TextOutput | GoogleAppsScript.HTML.HtmlOutput;
+) => AppsScriptHttpOutput;
 
 type DoPostHandler<
   TState extends StateMap,
@@ -23,37 +31,10 @@ type DoPostHandler<
 > = (
   request: AppsScriptPostRequest,
   context: AppsScriptContext<TState, TGuaranteedState>,
-) => GoogleAppsScript.Content.TextOutput | GoogleAppsScript.HTML.HtmlOutput;
+) => AppsScriptHttpOutput;
 
 type RpcHandler = (...args: any[]) => any;
 type RpcMap = Record<string, RpcHandler>;
-
-type ValidMiddlewareChain<
-  TGuaranteedState extends StateMap,
-  TMiddlewares extends readonly AppsScriptMiddleware<any, any>[],
-> = TMiddlewares extends readonly [
-  infer TMiddleware extends AppsScriptMiddleware<any, any>,
-  ...infer TRest extends readonly AppsScriptMiddleware<any, any>[],
-]
-  ? TMiddleware extends AppsScriptMiddleware<infer TInputState, infer TOutputState>
-    ? TGuaranteedState extends TInputState
-      ? readonly [
-          TMiddleware,
-          ...ValidMiddlewareChain<TGuaranteedState & TOutputState, TRest>,
-        ]
-      : never
-    : never
-  : readonly [];
-
-type MiddlewareChainOutput<
-  TGuaranteedState extends StateMap,
-  TMiddlewares extends readonly AppsScriptMiddleware<any, any>[],
-> = TMiddlewares extends readonly [
-  AppsScriptMiddleware<infer _TInputState, infer TOutputState>,
-  ...infer TRest extends readonly AppsScriptMiddleware<any, any>[],
-]
-  ? MiddlewareChainOutput<TGuaranteedState & TOutputState, TRest>
-  : TGuaranteedState;
 
 type RpcInput<THandler extends RpcHandler> =
   Parameters<THandler> extends []
@@ -424,25 +405,11 @@ export class AppsScript<
       invocation,
     );
 
-    let index = -1;
-
-    const next = (currentIndex: number): TResult => {
-      if (currentIndex <= index) {
-        throw new Error("next() called multiple times.");
-      }
-
-      index = currentIndex;
-
-      const middleware = middlewares[currentIndex];
-
-      if (!middleware) {
-        return handler(context);
-      }
-
-      return middleware(context, () => next(currentIndex + 1)) as TResult;
-    };
-
-    return next(0);
+    return executeMiddlewareChain(
+      context,
+      () => handler(context),
+      middlewares,
+    ) as TResult;
   }
 }
 

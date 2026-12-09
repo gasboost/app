@@ -114,6 +114,73 @@ const body = request.json<{
 
 POST ハンドラも `HtmlOutput` または `TextOutput` を返します。
 
+## GET / POST ハンドラ内でのルーティング
+
+`AppsScriptRouter` は、渡された文字列キーに対応するハンドラを実行します。
+次の例では、`/exec?path=status` を GET、`/exec?path=echo` を POST で呼び出します。
+`request.queries("path")` で値が一つだけかを確認し、GET で省略された場合は呼び出し側でホームを返します。
+
+```ts
+import {
+  AppsScript,
+  AppsScriptRouter,
+  type AppsScriptHttpRequest,
+  type AppsScriptMiddleware,
+  type AppsScriptPostRequest,
+} from "@gasboost/app";
+
+type RequestState = { requestId: string };
+type EchoState = RequestState & { operation: string };
+
+const requestId: AppsScriptMiddleware<{}, RequestState> = (context, next) => {
+  context.state.set("requestId", Utilities.getUuid());
+  return next();
+};
+
+const markEcho: AppsScriptMiddleware<RequestState, EchoState> = (context, next) => {
+  context.state.set("operation", "echo");
+  return next();
+};
+
+const getRouter = new AppsScriptRouter()
+  .route("status", () => ContentService.createTextOutput("ok"));
+
+const postRouter = new AppsScriptRouter<AppsScriptPostRequest, RequestState>()
+  .route("echo", (request, context) => {
+    const body = request.json();
+    return ContentService.createTextOutput(JSON.stringify({
+      requestId: context.state.get("requestId"),
+      operation: context.state.get("operation"),
+      body,
+    })).setMimeType(ContentService.MimeType.JSON);
+  }, [markEcho]);
+
+function routeKey(request: AppsScriptHttpRequest): string | undefined {
+  const values = request.queries("path");
+  if (values === undefined) return undefined;
+  if (values.length !== 1 || values[0] === "") {
+    throw new Error("path must contain exactly one non-empty value.");
+  }
+  return values[0];
+}
+
+const app = new AppsScript()
+  .get((request, context) => {
+    const key = routeKey(request);
+    if (key === undefined) return HtmlService.createHtmlOutput("Home");
+    return getRouter.dispatch(key, request, context);
+  })
+  .post(
+    (request, context) => postRouter.dispatch(routeKey(request), request, context),
+    [requestId],
+  );
+```
+
+- キーの抽出方法は呼び出し側で決めます。Router は渡されたキーを完全一致で比較し、`dispatch` に未指定・空・未登録のキーが渡るとエラーを投げます。`route` への空キーや重複キーの登録もエラーになります。
+- `AppsScriptRouter<Request, GuaranteedState, State>` の第 2 型引数は、呼び出し元の Middleware が保証する State です。第 3 型引数でオプショナルなキーを含む State 全体を指定できます。省略時は第 2 型引数と同じです。
+- ルートの Middleware は登録時に配列をコピーし、呼び出し元と同じ Context / State で実行されます。共通 → GET / POST 固有 → 外側のハンドラ → ルート固有 → ルートのハンドラの順に実行し、`next()` からは逆順に戻ります。
+- 各ルートの Middleware は、そのルートの後続の Middleware とハンドラに State を保証します。ルートのハンドラと Middleware は同期的に実行し、最終結果として `TextOutput` または `HtmlOutput` を返します。
+
 ## RPC
 
 `.call()` で名前付き RPC を登録します。
@@ -489,6 +556,18 @@ State の key と value は型安全です。
 存在しない key や異なる型の値は TypeScript の型エラーになります。
 
 State は authentication、authorization、logging、tracing など、middleware から後続処理へ invocation 単位の情報を渡す用途に利用できます。
+
+## 外部パッケージで Middleware を実行する
+
+`@gasboost/app` から `AppsScriptMiddlewareChain` を import し、
+`AppsScriptMiddlewareChain.execute(context, handler, middlewares)` に受け取った
+Context と Middleware のタプルを渡します。ハンドラが受け取る Context では、
+元の保証済み State にそのチェーンの出力 State が加わります。返り値の型は
+`unknown` です。Middleware が短絡した場合も含め、結果は呼び出し側で扱います。
+
+独自の登録 API を作る場合は、`ValidMiddlewareChain<GuaranteedState, Middlewares>`
+で Middleware の依存関係と順序を検証でき、
+`MiddlewareChainOutput<GuaranteedState, Middlewares>` で後続に保証される State を取得できます。
 
 ## Middleware をパッケージとして提供する
 
