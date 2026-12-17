@@ -102,3 +102,27 @@ postRouter.route("three", () => output, [access, tenant]);
 new AppsScript().get((request, context) => getRouter.dispatch(request.queries("path"), request, context));
 // @ts-expect-error Route handlers must return a synchronous output.
 getRouter.route("async", async () => output);
+
+const input = { parse: (value: unknown) => String(value) };
+const services = postRouter.route("lookup", {
+  input,
+  handle(id, context, metadata) {
+    const tenantId: number = context.state.get("tenant");
+    const trace: unknown = metadata?.trace;
+    // @ts-expect-error Other routes cannot supply this state.
+    context.state.get("allowed");
+    return { id: id.toUpperCase(), tenantId };
+  },
+}, [tenant]);
+
+// @ts-expect-error Service middleware requires the same state guarantees as HTTP routes.
+services.route("bad", { input, handle: () => true }, [access]);
+// @ts-expect-error Service handlers are synchronous.
+services.route("async", { input, handle: async () => true });
+// @ts-expect-error Service input parsers are synchronous.
+services.route("asyncParse", { input: { parse: async () => 1 }, handle: () => true });
+
+// @ts-expect-error Service routes require an explicit POST request type.
+new AppsScriptRouter().route("service", { input, handle: () => true });
+// @ts-expect-error GET routers cannot register a service after an HTTP route either.
+getRouter.route("service", { input, handle: () => true });

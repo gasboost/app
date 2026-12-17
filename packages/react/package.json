@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@gasboost/auth-client": "^0.8.1",
-    "@gasboost/client": "workspace:0.7.0"
+    "@gasboost/client": "0.7.0"
   },
   "peerDependencies": {
     "react": "^19"

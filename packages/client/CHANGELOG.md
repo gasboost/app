@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- GAS バックエンドから型付きの同期 POST を実行する `MicroServiceClient` を `@gasboost/client/service` に追加しました。
+
 ## 0.7.0
 
 - `RpcCallOptions.label` で RPC Job の表示名を指定できるようになりました。省略時は従来どおり RPC メソッド名を使用します。

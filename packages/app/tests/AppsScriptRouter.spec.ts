@@ -217,3 +217,24 @@ describe("AppsScriptRouter", () => {
     expect(() => app.callGet(event)).toThrow("must return synchronously");
   });
 });
+
+it("keeps MCP JSON-RPC POST bodies and outputs untouched alongside service routes", () => {
+  const message = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
+  const router = new AppsScriptRouter<AppsScriptPostRequest>()
+    .route("service", {
+      input: { parse: String },
+      handle: (input) => input,
+    })
+    .route("mcp", (request) => {
+      expect(request.json()).toEqual(message);
+      return textOutput;
+    });
+  const app = new AppsScript().post((request, context) =>
+    router.dispatch(request.query("path"), request, context),
+  );
+  expect(app.callPost({
+    ...event,
+    parameter: { path: "mcp" },
+    postData: { ...event.postData, contents: JSON.stringify(message) },
+  })).toBe(textOutput);
+});

@@ -1,6 +1,6 @@
 {
   "name": "@gasboost/client",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Type-safe Google Apps Script RPC client with jobs and navigation.",
   "repository": {
     "type": "git",
@@ -28,6 +28,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./service": {
+      "types": "./dist/service.d.ts",
+      "default": "./dist/service.js"
     }
   },
   "scripts": {
@@ -36,6 +40,7 @@
     "test": "vitest run --config vitest.config.mts"
   },
   "devDependencies": {
+    "@types/google-apps-script": "^2.0.12",
     "jsdom": "^30.0.1"
   }
 }

@@ -79,6 +79,9 @@ importers:
 
   packages/client:
     devDependencies:
+      '@types/google-apps-script':
+        specifier: ^2.0.12
+        version: 2.0.12
       jsdom:
         specifier: ^30.0.1
         version: 30.0.1
@@ -87,10 +90,10 @@ importers:
     dependencies:
       '@gasboost/auth-client':
         specifier: ^0.8.1
-        version: 0.8.1(@gasboost/client@packages+client)
+        version: 0.8.1(@gasboost/client@0.7.0)
       '@gasboost/client':
-        specifier: workspace:0.7.0
-        version: link:../client
+        specifier: 0.7.0
+        version: 0.7.0
       react:
         specifier: ^19
         version: 19.2.8
@@ -339,6 +342,9 @@ packages:
 
   '@gasboost/auth@0.12.0':
     resolution: {integrity: sha512-dKzL+LQJbpwkS5vBKT8LbtajwUBWf5x/p34mrhuB7IB3cHhuaBI890LjLz+I8bAGH8p7LQDz74biwqd04yODrw==}
+
+  '@gasboost/client@0.7.0':
+    resolution: {integrity: sha512-Ft2EfKhxbLAbY7ZGZFCN9QqEkFUwILtzmV/YoMm81J9L1q9+SIdHFSg6P+kqziSzAdC1NyaJw8+xxTJYq47lZg==}
 
   '@gasboost/table@0.1.0':
     resolution: {integrity: sha512-eJ0QNsbYSB/MB+XGLw5jiTVqL6I26+9HiZ6Uj4TmU9tGHQfiJl21EWgUgDr1HHtjxYKrVA3V12ShRWnni82/6A==}
@@ -1181,14 +1187,16 @@ snapshots:
 
   '@exodus/bytes@1.15.1': {}
 
-  '@gasboost/auth-client@0.8.1(@gasboost/client@packages+client)':
+  '@gasboost/auth-client@0.8.1(@gasboost/client@0.7.0)':
     optionalDependencies:
-      '@gasboost/client': link:packages/client
+      '@gasboost/client': 0.7.0
 
   '@gasboost/auth@0.12.0':
     dependencies:
       '@gasboost/table': 0.1.0(zod@4.6.7)
       zod: 4.6.7
+
+  '@gasboost/client@0.7.0': {}
 
   '@gasboost/table@0.1.0(zod@4.6.7)':
     dependencies:

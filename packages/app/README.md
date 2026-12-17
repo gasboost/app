@@ -181,6 +181,60 @@ const app = new AppsScript()
 - ルートの Middleware は登録時に配列をコピーし、呼び出し元と同じ Context / State で実行されます。共通 → GET / POST 固有 → 外側のハンドラ → ルート固有 → ルートのハンドラの順に実行し、`next()` からは逆順に戻ります。
 - 各ルートの Middleware は、そのルートの後続の Middleware とハンドラに State を保証します。ルートのハンドラと Middleware は同期的に実行し、最終結果として `TextOutput` または `HtmlOutput` を返します。
 
+## GAS 間の同期呼び出し
+
+受信側は `@gasboost/app` 5.7.0 以降で、外部に公開する処理を `route` に登録します。次の例では入力検証に Zod を使います。同期の `parse(value: unknown)` を持つスキーマを利用できます。
+
+```ts
+// 受信側（@example/expense）
+import { AppsScript, AppsScriptRouter, type AppsScriptPostRequest } from "@gasboost/app";
+import { z } from "zod";
+
+const router = new AppsScriptRouter<AppsScriptPostRequest>()
+  .route("createExpense", {
+    input: z.object({ amount: z.number().int().positive() }),
+    handle({ amount }, context, metadata) {
+      // metadata は未検証。認証・認可はアプリ側で行う。
+      return { amount, accepted: true };
+    },
+  })
+  .route("cancelExpense", {
+    input: z.object({ id: z.string() }),
+    handle: ({ id }) => ({ cancelledId: id }),
+  });
+
+export type ExpenseRouter = typeof router;
+
+new AppsScript().post((request, context) =>
+  router.dispatch(request.query("rpc"), request, context),
+);
+```
+
+呼び出し側は `@gasboost/client` 0.8.0 以降の GAS 専用エントリを使います。ルートをチェーンした結果から型を取得し、受信側のコードは型だけを import します。
+
+```ts
+// 呼び出し側（GAS バックエンド）
+import { MicroServiceClient } from "@gasboost/client/service";
+import type { ExpenseRouter } from "@example/expense";
+
+const expenses = new MicroServiceClient<ExpenseRouter>({
+  url: "https://script.google.com/macros/s/DEPLOYMENT_ID/exec",
+  queryPath: "rpc",
+  metadataProviders: [() => ({ traceId: Utilities.getUuid() })],
+});
+
+const expense = expenses.call("createExpense", { amount: 5000 });
+const amount: number = expense.amount;
+```
+
+- `queryPath` はクエリのキー名（既定値 `path`）です。上の例は `?rpc=createExpense` に `{ input, metadata? }` を JSON で POST します。URL はクエリ・フラグメントなしの HTTPS URL を指定します。`UrlFetchApp.fetch` はリダイレクトを追跡し、同期的に完了します。
+- `metadataProviders` は呼び出しごとに順番に評価し、同じキーは後の値で上書きします。認証情報は業務入力や URL に含めず、サーバー側の Provider で取得してください。認証機能は組み込まれていません。
+- 業務入力の型は `parse` の戻り値です。入出力には JSON で往復できる値を使い、型が変わる変換や非同期処理は避けてください。入力なしの場合は `null` とそれを受け付けるスキーマを使います。応答の業務データは実行時に再検証しません。
+- サービスは `AppsScriptRouter<AppsScriptPostRequest>` に登録します。ルート固有の Middleware は処理を続ける場合に `return next()` を使います。拒否理由を公開する場合は `AppsScriptError` を throw または return します。HTTP 出力や `undefined` などで中断すると、本文は公開せず `SERVICE_REJECTED` を返します。Router の外側で処理を中断する共通・POST Middleware はこの変換の対象外です。
+- ハンドラの戻り値に `undefined` や非有限の数値が含まれる場合は `INTERNAL_ERROR` を返します。
+- 応答は `{ result }` または `{ error: { code, message } }` です。入力検証失敗は `INVALID_INPUT`、ルート内の予期しない例外は `INTERNAL_ERROR` になります。`AppsScriptError` のコードとメッセージはそのまま公開されます。クライアントはこれらを `AppsScriptRpcError` として投げ、通信失敗・非 2xx は `TRANSPORT_ERROR`、不正な応答は `INVALID_RESPONSE` とします。
+- この通信形式は JSON-RPC 2.0 非準拠です。通常の HTTP / MCP ハンドラは従来のリクエストと出力を扱い、サービスの型には含まれません。`AppsScript.call` の登録も自動公開されません。公開範囲は受信側の `dispatch` で決まるため、公開対象を限定する場合は専用の Router を使ってください。
+
 ## RPC
 
 `.call()` で名前付き RPC を登録します。
