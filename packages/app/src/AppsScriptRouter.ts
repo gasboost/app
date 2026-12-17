@@ -46,7 +46,19 @@ type ServiceRoute<
 };
 
 function jsonOutput(body: unknown) {
-  return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(
+  // JSON.stringify silently drops undefined properties and converts NaN to null.
+  const text = JSON.stringify(body, (_key, value) => {
+    if (
+      value === undefined ||
+      typeof value === "function" ||
+      typeof value === "symbol" ||
+      (typeof value === "number" && !Number.isFinite(value))
+    ) {
+      throw new Error("Invalid JSON service response.");
+    }
+    return value;
+  });
+  return ContentService.createTextOutput(text).setMimeType(
     ContentService.MimeType.JSON,
   );
 }
@@ -131,6 +143,7 @@ export class AppsScriptRouter<
     TResult extends JsonValue,
     TMiddlewares extends readonly AppsScriptMiddleware<any, any>[] = [],
   >(
+    this: [TRequest] extends [AppsScriptPostRequest] ? this : never,
     key: TKey,
     handler: ServiceRoute<
       TInput,
@@ -196,21 +209,32 @@ export class AppsScriptRouter<
     }
 
     try {
+      // Only the handler can produce a success. Never forward raw HTTP outputs
+      // from short-circuiting middleware across the service boundary.
+      let success: { result: unknown } | undefined;
       const output = executeMiddlewareChain(
         context,
         () => {
           const { input, metadata } = parseServiceInput(request, handler.input);
           const result = handler.handle(input, context, metadata);
           assertSync(result);
-          return jsonOutput({ result });
+          success = Object.freeze({ result });
+          return success;
         },
         middlewares,
       );
       assertSync(output);
-      return output as AppsScriptHttpOutput;
+      if (success && output === success) return jsonOutput(success);
+      if (output instanceof AppsScriptError) throw output;
+      throw new AppsScriptError({
+        code: "SERVICE_REJECTED",
+        message: "Service request rejected",
+      });
     } catch (cause) {
       const error =
-        cause instanceof AppsScriptError
+        cause instanceof AppsScriptError &&
+        typeof cause.code === "string" &&
+        typeof cause.message === "string"
           ? { code: cause.code, message: cause.message }
           : { code: "INTERNAL_ERROR", message: "An unexpected error occurred" };
       return jsonOutput({ error });

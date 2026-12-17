@@ -121,3 +121,8 @@ services.route("bad", { input, handle: () => true }, [access]);
 services.route("async", { input, handle: async () => true });
 // @ts-expect-error Service input parsers are synchronous.
 services.route("asyncParse", { input: { parse: async () => 1 }, handle: () => true });
+
+// @ts-expect-error Service routes require an explicit POST request type.
+new AppsScriptRouter().route("service", { input, handle: () => true });
+// @ts-expect-error GET routers cannot register a service after an HTTP route either.
+getRouter.route("service", { input, handle: () => true });

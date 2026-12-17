@@ -230,6 +230,8 @@ const amount: number = expense.amount;
 - `queryPath` はクエリのキー名（既定値 `path`）です。上の例は `?rpc=createExpense` に `{ input, metadata? }` を JSON で POST します。URL はクエリ・フラグメントなしの HTTPS URL を指定します。`UrlFetchApp.fetch` はリダイレクトを追跡し、同期的に完了します。
 - `metadataProviders` は呼び出しごとに順番に評価し、同じキーは後の値で上書きします。認証情報は業務入力や URL に含めず、サーバー側の Provider で取得してください。認証機能は組み込まれていません。
 - 業務入力の型は `parse` の戻り値です。入出力には JSON で往復できる値を使い、型が変わる変換や非同期処理は避けてください。入力なしの場合は `null` とそれを受け付けるスキーマを使います。応答の業務データは実行時に再検証しません。
+- サービスは `AppsScriptRouter<AppsScriptPostRequest>` に登録します。ルート固有の Middleware は処理を続ける場合に `return next()` を使います。拒否理由を公開する場合は `AppsScriptError` を throw または return します。HTTP 出力や `undefined` などで中断すると、本文は公開せず `SERVICE_REJECTED` を返します。Router の外側で処理を中断する共通・POST Middleware はこの変換の対象外です。
+- ハンドラの戻り値に `undefined` や非有限の数値が含まれる場合は `INTERNAL_ERROR` を返します。
 - 応答は `{ result }` または `{ error: { code, message } }` です。入力検証失敗は `INVALID_INPUT`、ルート内の予期しない例外は `INTERNAL_ERROR` になります。`AppsScriptError` のコードとメッセージはそのまま公開されます。クライアントはこれらを `AppsScriptRpcError` として投げ、通信失敗・非 2xx は `TRANSPORT_ERROR`、不正な応答は `INVALID_RESPONSE` とします。
 - この通信形式は JSON-RPC 2.0 非準拠です。通常の HTTP / MCP ハンドラは従来のリクエストと出力を扱い、サービスの型には含まれません。`AppsScript.call` の登録も自動公開されません。公開範囲は受信側の `dispatch` で決まるため、公開対象を限定する場合は専用の Router を使ってください。
 

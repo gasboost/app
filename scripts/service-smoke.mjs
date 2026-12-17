@@ -29,6 +29,8 @@ export function smokeService(require) {
     },
   };
   let received;
+  let skippedCalls = 0;
+  const skipped = { input, handle: () => ++skippedCalls };
   const router = new AppsScriptRouter()
     .route("create & save", {
       input,
@@ -37,6 +39,17 @@ export function smokeService(require) {
         return { total: value.amount * 2 };
       },
     })
+    .route("denied", skipped, [
+      () => new AppsScriptError({ code: "DENIED", message: "Access denied" }),
+    ])
+    .route("http-denied", skipped, [
+      () => ContentService.createTextOutput("private reason"),
+    ])
+    .route("empty-denied", skipped, [() => undefined])
+    .route("non-finite", { input, handle: () => [NaN] })
+    .route("undefined", { input, handle: () => undefined })
+    .route("invalid-field", { input, handle: () => ({ value: undefined }) })
+    .route("pass", { input, handle: () => null }, [(_context, next) => next()])
     .route("known", {
       input,
       handle() {
@@ -108,6 +121,14 @@ export function smokeService(require) {
   fails("create & save", {}, "INVALID_INPUT");
   fails("known", value, "DENIED", "Forbidden");
   fails("blocked", value, "BLOCKED");
+  fails("denied", value, "DENIED", "Access denied");
+  fails("http-denied", value, "SERVICE_REJECTED", "Service request rejected");
+  fails("empty-denied", value, "SERVICE_REJECTED");
+  assert.equal(skippedCalls, 0);
+  fails("non-finite", value, "INTERNAL_ERROR");
+  fails("undefined", value, "INTERNAL_ERROR");
+  fails("invalid-field", value, "INTERNAL_ERROR");
+  assert.equal(client.call("pass", value), null);
   fails("unknown", value, "INTERNAL_ERROR");
   fails("async", value, "INTERNAL_ERROR");
   for (const contents of ["{", "null", '{"input":{},"metadata":[]}']) {
