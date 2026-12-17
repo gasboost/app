@@ -1,3 +1,4 @@
+import { smokeService } from "./service-smoke.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -44,6 +45,8 @@ try {
   const require = createRequire(join(consumer, "package.json"));
   const { AppsScript, AppsScriptError } = require("@gasboost/app");
 
+  smokeService(require);
+
   // GAS retains only the thrown message, and may prepend the Error name.
   // Capture callbacks per invocation so concurrent requests cannot share handlers.
   function runner(success, failure) {
@@ -71,6 +74,7 @@ try {
     appsScriptClient,
     AppsScriptRpcError,
   } = require("@gasboost/client");
+  assert.equal(require("@gasboost/client").MicroServiceClient, undefined);
   class DomainError extends Error {}
   const app = new AppsScript()
     .use(async (_context, next) => {
@@ -177,6 +181,30 @@ function handle(error: unknown) {
   if (error instanceof AppsScriptRpcError) { const code: string = error.code; return code; }
 }
 void result; void ping; void handle;
+
+import { AppsScriptRouter, type AppsScriptPostRequest } from "@gasboost/app";
+import { MicroServiceClient } from "@gasboost/client/service";
+const router = new AppsScriptRouter<AppsScriptPostRequest>()
+  .route("double", {
+    input: { parse(value: unknown) { return { amount: Number(value) }; } },
+    handle: ({ amount }) => ({ total: amount * 2 }),
+  })
+  .route("http", () => ContentService.createTextOutput("ok"))
+  .route("cancel", {
+    input: { parse: (value: unknown) => String(value) },
+    handle: (id) => id.length > 0,
+  });
+const service = new MicroServiceClient<typeof router>({ url: "https://example.test" });
+const total: number = service.call("double", { amount: 1 }).total;
+const cancelled: boolean = service.call("cancel", "abc");
+// @ts-expect-error The response is synchronous.
+service.call("cancel", "abc").then();
+// @ts-expect-error Ordinary HTTP handlers are not service methods.
+service.call("http", {});
+// @ts-expect-error Unregistered route.
+service.call("missing", "abc");
+// @ts-expect-error Input must match the selected route.
+service.call("double", { amount: "invalid" });
 `,
   );
   await writeFile(
@@ -187,6 +215,8 @@ void result; void ping; void handle;
         module: "Node16",
         moduleResolution: "Node16",
         strict: true,
+        typeRoots: [join(root, "packages/app/node_modules/@types")],
+        types: ["google-apps-script"],
         skipLibCheck: true,
         noEmit: true,
       },
@@ -199,7 +229,7 @@ void result; void ping; void handle;
     { cwd: consumer, stdio: "inherit" },
   );
   console.log(
-    "Packed RPC smoke passed: GAS, existing Vite endpoint, public exports and inferred client types.",
+    "Packed RPC smoke passed: GAS, synchronous service routes, existing Vite endpoint, public exports and inferred client types.",
   );
 } finally {
   await rm(consumer, { recursive: true, force: true });
