@@ -8,7 +8,7 @@ const bootstrap = new AppsScriptBootstrap({
   auth,
   authRepository,
   db: { migrate() {} },
-  authorization: { role: { async assign(_id: string, _role: string) {} } },
+  authorization: { role: { assign(_id: string, _role: string) {} } },
 });
 const app = new AppsScript()
   .get((request) => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- 公開済みAuth 0.17.0の同期APIへ型契約を追従。既存のawaitと初期化・復旧・排他の仕様は維持します。
+- Authのpeer依存を `^0.17.0` に変更。Auth SheetORM 0.7.2、Auth App 0.12.1と組み合わせてください。
+- パスワード用pepperは省略可能です。
+
 ## 0.5.0
 
 - Auth 0.12.0の公開DTOに対応。登録APIの戻り値はUser IDだけ使用し、Account追加APIの戻り値には依存しません。

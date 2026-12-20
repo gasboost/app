@@ -22,8 +22,8 @@ export interface BootstrapAuth {
       name: string;
       email: string;
       password: string;
-    }): Promise<BootstrapUser>;
-    appsScript(input: { name: string; email: string }): Promise<BootstrapUser>;
+    }): BootstrapUser | Promise<BootstrapUser>;
+    appsScript(input: { name: string; email: string }): BootstrapUser | Promise<BootstrapUser>;
   };
   account: {
     add(
@@ -31,9 +31,9 @@ export interface BootstrapAuth {
       input:
         | { provider: "appsScript"; email: string }
         | { provider: "emailPassword"; email: string; password: string },
-    ): Promise<unknown>;
+    ): unknown;
   };
-  password?: { forgot(input: { email: string }): Promise<void> };
+  password?: { forgot(input: { email: string }): void | Promise<void> };
 }
 
 export type BootstrapAdministrator = {
@@ -49,7 +49,7 @@ export type BootstrapOptions = {
   /** The same repository instance used to construct auth. */
   authRepository: AppsScriptAuthRepository;
   authorization: {
-    role: { assign(userId: string, role: string): Promise<void> };
+    role: { assign(userId: string, role: string): void | Promise<void> };
   };
   administrator?: { name?: string; role?: string };
   tokenTtlMinutes?: number;
