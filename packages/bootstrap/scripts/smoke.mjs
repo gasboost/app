@@ -34,7 +34,7 @@ try {
         "@gasboost/app": `file:${join(root, app)}`,
         "@gasboost/bootstrap": `file:${join(root, bootstrap)}`,
         "@gasboost/client": client,
-        "@gasboost/auth": "0.12.0",
+        "@gasboost/auth": "0.17.0",
       },
       devDependencies: {
         typescript: "^7.0.2",
@@ -58,9 +58,9 @@ import { appsScriptClient } from "@gasboost/client";
 import type { AppsScriptAuth, AppsScriptAuthRepository } from "@gasboost/auth";
 
 const authRepository: AppsScriptAuthRepository = {
-  user: { async find(_id) { return null; }, async create(user) { return user; } },
-  account: { async findByIdentity(_provider, _email) { return null; } },
-  passwordCredential: { async findByResetTokenHash(_hash) { return null; }, async save(_credential) {} },
+  user: { find(_id) { return null; }, create(user) { return user; } },
+  account: { findByIdentity(_provider, _email) { return null; } },
+  passwordCredential: { findByResetTokenHash(_hash) { return null; }, save(_credential) { return undefined; } },
 };
 const bootstrap = new AppsScriptBootstrap({
   authRepository,
@@ -68,21 +68,21 @@ const bootstrap = new AppsScriptBootstrap({
   auth: {
     registration: {
       methods: { emailPassword: false, appsScript: true },
-      async appsScript(input) { return { id: "generated" }; },
-      async email(input) { return { id: "generated" }; },
+      appsScript(input) { return { id: "generated" }; },
+      email(input) { return { id: "generated" }; },
     },
     account: {
-      async add(userId, input) { return { id: "generated-account", userId }; },
+      add(userId, input) { return { id: "generated-account", userId }; },
     },
   },
-  authorization: { role: { async assign(_id: string, _role: "管理者") {} } },
+  authorization: { role: { assign(_id: string, _role: "管理者") {} } },
 });
 // Compile the actual published Auth DTO contract against the packed declarations.
 function withPublishedAuth(auth: AppsScriptAuth) {
   return new AppsScriptBootstrap({
     auth, authRepository,
     db: { migrate() {} },
-    authorization: { role: { async assign(_id: string, _role: string) {} } },
+    authorization: { role: { assign(_id: string, _role: string) {} } },
   });
 }
 void withPublishedAuth;
@@ -304,7 +304,7 @@ if (false) {
   );
   assert.equal(packed.version, bootstrapVersion);
   assert.equal(packed.dependencies["@gasboost/app"], "^5.5.0");
-  assert.equal(packed.peerDependencies["@gasboost/auth"], "^0.12.0");
+  assert.equal(packed.peerDependencies["@gasboost/auth"], "^0.17.0");
   assert.equal(packed.peerDependencies.react, "^19");
   assert.equal(packed.peerDependenciesMeta.react.optional, true);
   console.log(

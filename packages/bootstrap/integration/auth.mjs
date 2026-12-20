@@ -192,12 +192,10 @@ for (const [emailPassword, appsScript, interrupted] of [
       runtime: { utilities, session, propertiesService, cacheService },
       emailPassword: {
         enabled: emailPassword,
-        pepper: "integration-pepper",
-        iterations: 1,
         passwordReset: {
           delivery: {
-            async send(message) {
-              await assertExclusive("notify");
+            send(message) {
+              assertExclusive("notify");
               messages.push(message);
               if (interrupted && messages.length === 1)
                 throw new Error("notification interrupted");
@@ -225,24 +223,24 @@ for (const [emailPassword, appsScript, interrupted] of [
       afterInitialize: () => assertExclusive("hook"),
     };
     const competingRequest = new AppsScriptBootstrap(options);
-    async function assertExclusive(stage) {
+    const probes = [];
+    function assertExclusive(stage) {
       assertNativeLock(false);
       const lease = JSON.parse(raw).lease;
       assert.ok(lease?.id);
       assert.ok(lease.expiresAt > Date.now());
-      await assert.rejects(
+      probes.push(assert.rejects(
         competingRequest
           .handlers()
           .initializeApp({ token: JSON.parse(raw).bootstrap.token }),
         /already in progress/,
-      );
+      ));
       assert.deepEqual(JSON.parse(raw).lease, lease);
       observedStages.push(stage);
     }
     // Probe from inside real SheetORM writes, after its short internal lock was released.
-    const probes = [];
     gateway.onWrite = () => {
-      probes.push(assertExclusive("DB write"));
+      assertExclusive("DB write");
     };
     const migrate = db.migrate.bind(db);
     db.migrate = async () => {
@@ -256,26 +254,26 @@ for (const [emailPassword, appsScript, interrupted] of [
       return user;
     };
     const register = auth.registration.appsScript.bind(auth.registration);
-    auth.registration.appsScript = async (input) => {
-      await assertExclusive("register");
-      return interruptRegistration(await register(input));
+    auth.registration.appsScript = (input) => {
+      assertExclusive("register");
+      return interruptRegistration(register(input));
     };
     const registerEmail = auth.registration.email.bind(auth.registration);
-    auth.registration.email = async (input) => {
-      await assertExclusive("register");
-      return interruptRegistration(await registerEmail(input));
+    auth.registration.email = (input) => {
+      assertExclusive("register");
+      return interruptRegistration(registerEmail(input));
     };
     let accountCalls = 0;
     const addAccount = auth.account.add.bind(auth.account);
-    auth.account.add = async (...args) => {
-      const account = await addAccount(...args);
+    auth.account.add = (...args) => {
+      const account = addAccount(...args);
       accountCalls++;
       if (interrupted && accountCalls === 1) throw new Error("account write interrupted");
       return account;
     };
     const assign = authorization.role.assign.bind(authorization.role);
-    authorization.role.assign = async (...args) => {
-      await assertExclusive("assign");
+    authorization.role.assign = (...args) => {
+      assertExclusive("assign");
       return assign(...args);
     };
     const bootstrap = new AppsScriptBootstrap(options);
@@ -386,8 +384,8 @@ for (const [emailPassword, appsScript, interrupted] of [
       assert.equal(messages.length, interrupted ? 2 : 1);
       if (interrupted) {
         assert.notEqual(messages[0].token, messages[1].token);
-        await assert.rejects(
-          auth.password.reset({
+        assert.throws(
+          () => auth.password.reset({
             token: messages[0].token,
             newPassword: "old-token-rejected",
           }),

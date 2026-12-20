@@ -120,7 +120,7 @@ function fixture(overrides: Partial<BootstrapOptions> = {}) {
   };
   const authRepository = {
     user: {
-      find: vi.fn(async (id: string) => {
+      find: vi.fn((id: string) => {
         const user = users.get(id);
         return user
           ? new User({
@@ -129,14 +129,14 @@ function fixture(overrides: Partial<BootstrapOptions> = {}) {
             })
           : null;
       }),
-      create: vi.fn(async (user: User) => {
+      create: vi.fn((user: User) => {
         users.set(user.id, user);
         return user;
       }),
     },
     account: {
       findByIdentity: vi.fn(
-        async (provider: string, email: string) =>
+        (provider: string, email: string) =>
           accounts.find(
             (account) =>
               account.identity.providerName === provider &&
@@ -145,8 +145,8 @@ function fixture(overrides: Partial<BootstrapOptions> = {}) {
       ),
     },
     passwordCredential: {
-      findByResetTokenHash: vi.fn(async (_hash: string) => null),
-      save: vi.fn(async (_credential: unknown) => {}),
+      findByResetTokenHash: vi.fn((_hash: string) => null),
+      save: vi.fn((_credential: unknown) => undefined),
     },
   } satisfies AppsScriptAuthRepository;
   const authorization = {
@@ -937,8 +937,8 @@ describe("verifies repository accounts after DTO service results", () => {
           f.authRepository.account.findByIdentity.getMockImplementation()!;
         let calls = 0;
         f.authRepository.account.findByIdentity.mockImplementation(
-          async (provider, email) => {
-            const account = await find(provider, email);
+          (provider, email) => {
+            const account = find(provider, email);
             if (++calls !== (stage === "registration" ? 2 : 4)) return account;
             if (fault === "missing") return null;
             return new Account({

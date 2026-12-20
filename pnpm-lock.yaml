@@ -34,8 +34,8 @@ importers:
         version: link:../app
     devDependencies:
       '@gasboost/auth':
-        specifier: 0.12.0
-        version: 0.12.0
+        specifier: 0.17.0
+        version: 0.17.0
       '@gasboost/client':
         specifier: workspace:*
         version: link:../client
@@ -340,8 +340,8 @@ packages:
       '@gasboost/client':
         optional: true
 
-  '@gasboost/auth@0.12.0':
-    resolution: {integrity: sha512-dKzL+LQJbpwkS5vBKT8LbtajwUBWf5x/p34mrhuB7IB3cHhuaBI890LjLz+I8bAGH8p7LQDz74biwqd04yODrw==}
+  '@gasboost/auth@0.17.0':
+    resolution: {integrity: sha512-uy7mtoO1yKCxKDxxna3cN3HmjZ1QIK9NGOPosDUSeYwDBi6WRvu+teyjwjyLIaO4Gbj0rSO0gjoyIVOS9Zompw==}
 
   '@gasboost/client@0.7.0':
     resolution: {integrity: sha512-Ft2EfKhxbLAbY7ZGZFCN9QqEkFUwILtzmV/YoMm81J9L1q9+SIdHFSg6P+kqziSzAdC1NyaJw8+xxTJYq47lZg==}
@@ -1191,7 +1191,7 @@ snapshots:
     optionalDependencies:
       '@gasboost/client': 0.7.0
 
-  '@gasboost/auth@0.12.0':
+  '@gasboost/auth@0.17.0':
     dependencies:
       '@gasboost/table': 0.1.0(zod@4.6.7)
       zod: 4.6.7
