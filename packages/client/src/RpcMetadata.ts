@@ -39,7 +39,7 @@ export function resolveMetadata(
 
 /** The GAS service client has a synchronous call contract. */
 export function resolveSyncMetadata(
-  providers: readonly MetadataProvider[],
+  providers: readonly SyncMetadataProvider[],
 ): RpcMetadata | undefined {
   let metadata: RpcMetadata | undefined;
   for (const provider of providers) {

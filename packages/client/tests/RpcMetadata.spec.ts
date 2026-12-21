@@ -6,6 +6,7 @@ import {
   type RpcCallOptions,
   type MetadataProvider,
 } from "../src";
+import type { MicroServiceClientOptions } from "../src/service";
 
 type App = {
   business: { input: { name: string }; result: number };
@@ -193,6 +194,14 @@ describe("RPC metadata pipeline", () => {
       [input?: undefined, options?: RpcCallOptions]
     >();
     if (false) {
+      const serviceOptions: MicroServiceClientOptions = {
+        url: "https://example.com/service",
+        metadataProviders: [
+          // @ts-expect-error MicroServiceClient metadata providers are synchronous
+          async () => ({ trace: "async" }),
+        ],
+      };
+      void serviceOptions;
       client.ping();
       client.ping(undefined, { metadata: { trace: "id" } });
       client.business({ name: "Taro" }, { label: "登録" });

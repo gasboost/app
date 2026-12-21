@@ -1,7 +1,7 @@
 /// <reference types="google-apps-script" />
 
 import { AppsScriptRpcError } from "./AppsScriptRpcError";
-import { resolveSyncMetadata, type MetadataProvider } from "./RpcMetadata";
+import { resolveSyncMetadata, type SyncMetadataProvider } from "./RpcMetadata";
 
 export { AppsScriptRpcError };
 export type { MetadataProvider, RpcMetadata, SyncMetadataProvider } from "./RpcMetadata";
@@ -10,7 +10,7 @@ export interface MicroServiceClientOptions {
   url: string;
   /** Query parameter containing the route key. Defaults to "path". */
   queryPath?: string;
-  metadataProviders?: readonly MetadataProvider[];
+  metadataProviders?: readonly SyncMetadataProvider[];
 }
 
 type ServiceRouter = {
@@ -51,7 +51,7 @@ function decodeResponse(text: string): unknown {
 
 export class MicroServiceClient<TRouter extends ServiceRouter> {
   private readonly prefix: string;
-  private readonly providers: readonly MetadataProvider[];
+  private readonly providers: readonly SyncMetadataProvider[];
 
   constructor({
     url,
