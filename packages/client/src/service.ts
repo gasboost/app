@@ -1,10 +1,10 @@
 /// <reference types="google-apps-script" />
 
 import { AppsScriptRpcError } from "./AppsScriptRpcError";
-import { resolveMetadata, type MetadataProvider } from "./RpcMetadata";
+import { resolveSyncMetadata, type MetadataProvider } from "./RpcMetadata";
 
 export { AppsScriptRpcError };
-export type { MetadataProvider, RpcMetadata } from "./RpcMetadata";
+export type { MetadataProvider, RpcMetadata, SyncMetadataProvider } from "./RpcMetadata";
 
 export interface MicroServiceClientOptions {
   url: string;
@@ -73,7 +73,7 @@ export class MicroServiceClient<TRouter extends ServiceRouter> {
   ): TRouter["serviceRoutes"][K]["result"] {
     let text: string;
     try {
-      const metadata = resolveMetadata(this.providers);
+      const metadata = resolveSyncMetadata(this.providers);
       const response = UrlFetchApp.fetch(
         this.prefix + encodeURIComponent(key),
         {
