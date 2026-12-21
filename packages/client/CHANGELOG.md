@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0
+
+- RPC metadata provider が Promise を返せるようになりました。登録順に解決し、Job の再試行時にも再評価します。
+- 同期 provider の transport 呼び出しタイミングと、同期専用 `MicroServiceClient` の契約を維持します。
+
 ## 0.8.0
 
 - GAS バックエンドから型付きの同期 POST を実行する `MicroServiceClient` を `@gasboost/client/service` に追加しました。

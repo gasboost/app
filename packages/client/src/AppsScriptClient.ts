@@ -67,7 +67,9 @@ export function appsScriptClient<TApp extends RpcApp>({
             methods.set(property, (input?: unknown, options?: RpcCallOptions) =>
               jobQueue.enqueue(options?.label ?? property, async () => {
                 // Resolve for every execution, including queued jobs and retries.
-                const metadata = resolveMetadata(providers, options?.metadata);
+                const resolved = resolveMetadata(providers, options?.metadata);
+                const metadata =
+                  resolved instanceof Promise ? await resolved : resolved;
                 const response =
                   metadata === undefined
                     ? await transport.call(property, input)

@@ -4,13 +4,15 @@ import {
   withMetadataProviders,
   type RpcMetadata,
   type RpcCallOptions,
+  type MetadataProvider,
 } from "../src";
+import type { MicroServiceClientOptions } from "../src/service";
 
 type App = {
   business: { input: { name: string }; result: number };
   ping: { input: undefined; result: number };
 };
-function setup(metadataProviders: Array<() => RpcMetadata | undefined> = []) {
+function setup(metadataProviders: MetadataProvider[] = []) {
   const call = vi.fn(
     async (_name: string, _input?: unknown, _metadata?: RpcMetadata) => ({
       contents: "42",
@@ -23,6 +25,47 @@ function setup(metadataProviders: Array<() => RpcMetadata | undefined> = []) {
 }
 
 describe("RPC metadata pipeline", () => {
+  it("awaits mixed providers in registration order and applies per-call metadata last", async () => {
+    const order: string[] = [];
+    const { client, call } = setup([
+      () => {
+        order.push("first");
+        return { scope: "sync", keep: true };
+      },
+      async () => {
+        await Promise.resolve();
+        order.push("second");
+        return { scope: "async" };
+      },
+      () => {
+        order.push("third");
+        return Promise.resolve(undefined);
+      },
+    ]);
+    await client.ping(undefined, { metadata: { scope: "call" } });
+    expect(order).toEqual(["first", "second", "third"]);
+    expect(call).toHaveBeenCalledWith("ping", undefined, {
+      scope: "call",
+      keep: true,
+    });
+  });
+
+  it("waits for async metadata before transport and fails the Job on rejection", async () => {
+    let reject!: (reason: Error) => void;
+    const pending = new Promise<RpcMetadata>((_, fail) => { reject = fail; });
+    const later = vi.fn(() => ({ later: true }));
+    const { client, jobs, call } = setup([() => pending, later]);
+    const result = client.ping();
+    await Promise.resolve();
+    expect(call).not.toHaveBeenCalled();
+    const error = new Error("metadata rejected");
+    reject(error);
+    await expect(result).rejects.toBe(error);
+    expect(later).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(jobs.getSnapshot()[0]?.status).toBe("failed"));
+  });
+
   it("merges providers in order, then per-call namespaces, without touching input", async () => {
     const a = { trace: { first: 1 }, keep: "a" };
     const b = { trace: { second: 2 } };
@@ -88,11 +131,23 @@ describe("RPC metadata pipeline", () => {
     expect(() => withMetadataProviders({}, [])).toThrow("appsScriptClient");
   });
 
+  it("keeps an asynchronous scoped provider on its derived client", async () => {
+    const { client, call } = setup([() => ({ base: true })]);
+    const scoped = withMetadataProviders(client, [async () => ({ scoped: true })]);
+    await scoped.ping();
+    expect(call).toHaveBeenLastCalledWith("ping", undefined, {
+      base: true,
+      scoped: true,
+    });
+    await client.ping();
+    expect(call).toHaveBeenLastCalledWith("ping", undefined, { base: true });
+  });
+
   it("rejects provider failures before sending and reads providers again on retry", async () => {
     const error = new Error("provider unavailable");
     let fail = true;
     let value = "first";
-    const provider = vi.fn(() => {
+    const provider = vi.fn(async () => {
       if (fail) throw error;
       return { value };
     });
@@ -117,7 +172,7 @@ describe("RPC metadata pipeline", () => {
       release = resolve;
     });
     let value = "before";
-    const { client, jobs, call } = setup([() => ({ value })]);
+    const { client, jobs, call } = setup([async () => ({ value })]);
     const blockers = Array.from({ length: 30 }, (_, i) =>
       jobs.start(`block-${i}`, () => blocker),
     );
@@ -139,6 +194,14 @@ describe("RPC metadata pipeline", () => {
       [input?: undefined, options?: RpcCallOptions]
     >();
     if (false) {
+      const serviceOptions: MicroServiceClientOptions = {
+        url: "https://example.com/service",
+        metadataProviders: [
+          // @ts-expect-error MicroServiceClient metadata providers are synchronous
+          async () => ({ trace: "async" }),
+        ],
+      };
+      void serviceOptions;
       client.ping();
       client.ping(undefined, { metadata: { trace: "id" } });
       client.business({ name: "Taro" }, { label: "登録" });
