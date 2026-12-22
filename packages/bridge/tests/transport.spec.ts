@@ -422,3 +422,29 @@ describe("READY source ownership", () => {
     expect(transport.isBridgeSource(null)).toBe(false);
   });
 });
+
+describe("READY integration validation", () => {
+  it("rejects another iframe, changed origin, and READY replacement", async () => {
+    const transport = new BridgeTransport({ deploymentId: "deployment", targetOrigin: "https://bridge.example" });
+    const ready = transport.start();
+    const expected = transport.iframe!.contentWindow!;
+    const own = { parent: expected, postMessage: vi.fn() } as unknown as Window;
+    const other = { parent: window, postMessage: vi.fn() } as unknown as Window;
+    const send = (source: Window, origin: string, data: unknown) =>
+      transport.handleMessage(new MessageEvent("message", { source, origin, data }));
+    send(other, "https://bridge.example", BridgeProtocol.ready(transport.token));
+    send(own, "https://wrong.example", BridgeProtocol.ready(transport.token));
+    expect(transport.bridgeWindow).toBeNull();
+    send(own, "https://bridge.example", BridgeProtocol.ready(transport.token));
+    await ready;
+    send(other, "https://bridge.example", BridgeProtocol.ready(transport.token));
+    expect(transport.bridgeWindow).toBe(own);
+    const result = transport.call("get");
+    await Promise.resolve();
+    send(own, "https://wrong.example", BridgeProtocol.success("1", transport.token, "wrong"));
+    expect(transport.pending.has("1")).toBe(true);
+    send(own, "https://bridge.example", BridgeProtocol.success("1", transport.token, "ok"));
+    await expect(result).resolves.toEqual({ contents: '"ok"' });
+    transport.dispose();
+  });
+});

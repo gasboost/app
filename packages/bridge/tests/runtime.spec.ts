@@ -189,3 +189,17 @@ it("keeps bridge tokens separate and rejects malformed metadata envelopes", () =
     ),
   ).toBe(true);
 });
+
+describe("nested READY", () => {
+  it("notifies every ancestor without a fixed depth", () => {
+    const top = { postMessage: vi.fn(), parent: null as unknown };
+    top.parent = top;
+    const middle = { postMessage: vi.fn(), parent: top };
+    const inner = { postMessage: vi.fn(), parent: middle, addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as Window;
+    const runtime = new AppsScriptBridgeRuntime({ allowedOrigins: ["https://spa.example"], token: "token", call: vi.fn(), window: inner });
+    runtime.start();
+    expect(middle.postMessage).toHaveBeenCalledWith(BridgeProtocol.ready("token"), "https://spa.example");
+    expect(top.postMessage).toHaveBeenCalledWith(BridgeProtocol.ready("token"), "https://spa.example");
+    runtime.dispose();
+  });
+});
