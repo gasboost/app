@@ -7,8 +7,8 @@ HTML・テンプレート変数・タイトル・UIはConsumerが生成します
 ## インストール
 
 ```sh
-pnpm add @gasboost/app@^5.7.0 @gasboost/bootstrap@^0.6.0 @gasboost/client@^0.8.0
-pnpm add @gasboost/auth@^0.18.0 @gasboost/auth-sheetorm@^0.7.3 @gasboost/auth-app@^0.12.1
+pnpm add @gasboost/app@^5.7.0 @gasboost/bootstrap@^0.6.1 @gasboost/client@^0.9.0
+pnpm add @gasboost/auth@^0.18.0 @gasboost/auth-sheetorm@^0.7.3 @gasboost/auth-app@^0.13.0
 ```
 
 標準登録と復旧には公開済みAuth 0.18.0のRegistration / Account APIとRepository APIを使用します。
@@ -16,7 +16,7 @@ Auth / DB / Password Resetの同期APIを既存のawaitで受け入れます。
 `authRepository` はAuthが公開する `AppsScriptAuthRepository` 型をそのまま使用します。
 AuthやClientをruntime importしません。
 
-0.5.xからの移行時はAuthを `^0.17.0`、Auth SheetORMを `^0.7.2`、Auth Appを `^0.12.1` に更新してください。
+0.5.xからの移行時はAuthを `^0.18.0`、Auth SheetORMを `^0.7.3`、Auth Appを `^0.13.0` に更新してください。
 `handle()` / `handlers().initializeApp` / `BootstrapOptions` の呼び方や公開状態は変わりません。
 `authRepository` は引き続きAuthと同じインスタンスを渡し、DTOへIdentityや認証情報を追加する必要はありません。
 Clientは既存APIを使用するためversion bumpはありません。
