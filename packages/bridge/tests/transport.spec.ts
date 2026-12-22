@@ -73,6 +73,7 @@ describe("BridgeTransport", () => {
       value: bridgeWindow,
     });
 
+    vi.spyOn(transport, "isBridgeSource").mockReturnValue(true);
     transport.handleMessage(readyEvent);
 
     await ready;
@@ -127,6 +128,7 @@ describe("BridgeTransport", () => {
       value: bridgeWindow,
     });
 
+    vi.spyOn(transport, "isBridgeSource").mockReturnValue(true);
     transport.handleMessage(readyEvent);
     await ready;
 
@@ -187,6 +189,7 @@ describe("BridgeTransport", () => {
       value: bridgeWindow,
     });
 
+    vi.spyOn(transport, "isBridgeSource").mockReturnValue(true);
     transport.handleMessage(readyEvent);
     await ready;
 
@@ -233,6 +236,7 @@ describe("BridgeTransport", () => {
       value: bridgeWindow,
     });
 
+    vi.spyOn(transport, "isBridgeSource").mockReturnValue(true);
     transport.handleMessage(readyEvent);
     await ready;
 
@@ -298,6 +302,7 @@ describe("BridgeTransport", () => {
       value: bridgeWindow,
     });
 
+    vi.spyOn(transport, "isBridgeSource").mockReturnValue(true);
     transport.handleMessage(readyEvent);
     await ready;
 
@@ -352,6 +357,7 @@ describe("BridgeTransport", () => {
       value: bridgeWindow,
     });
 
+    vi.spyOn(requestTransport, "isBridgeSource").mockReturnValue(true);
     requestTransport.handleMessage(readyEvent);
     await ready;
 
@@ -383,6 +389,7 @@ describe("BridgeTransport", () => {
       value: bridgeWindow,
     });
 
+    vi.spyOn(transport, "isBridgeSource").mockReturnValue(true);
     transport.handleMessage(readyEvent);
     await ready;
 
@@ -396,5 +403,22 @@ describe("BridgeTransport", () => {
     expect(transport.pending.size).toBe(0);
     expect(transport.bridgeWindow).toBeNull();
     expect(iframe?.isConnected).toBe(false);
+  });
+});
+
+describe("READY source ownership", () => {
+  it("accepts descendants at any depth and rejects unrelated sources", () => {
+    const transport = new BridgeTransport({ deploymentId: "deployment" });
+    const expected = { parent: null } as unknown as Window;
+    Object.defineProperty(transport, "iframe", {
+      value: { contentWindow: expected },
+    });
+    const child = { parent: expected } as Window;
+    const grandchild = { parent: child } as Window;
+    const unrelated = { parent: null } as unknown as Window;
+    expect(transport.isBridgeSource(expected)).toBe(true);
+    expect(transport.isBridgeSource(grandchild)).toBe(true);
+    expect(transport.isBridgeSource(unrelated)).toBe(false);
+    expect(transport.isBridgeSource(null)).toBe(false);
   });
 });

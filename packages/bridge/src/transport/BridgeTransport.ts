@@ -171,8 +171,9 @@ export class BridgeTransport implements Transport {
     }
 
     if (BridgeProtocol.isReady(event.data, this.token)) {
-      if (this.bridgeWindow || !event.source || !event.origin ||
-          (this.targetOrigin !== "*" && event.origin !== this.targetOrigin)) return;
+      if (this.bridgeWindow || !event.origin || event.origin === "null" ||
+          (this.targetOrigin !== "*" && event.origin !== this.targetOrigin) ||
+          !this.isBridgeSource(event.source)) return;
       this.bridgeWindow = event.source as Window | null;
       this.bridgeOrigin = event.origin;
 
@@ -223,6 +224,22 @@ export class BridgeTransport implements Transport {
     }
 
     request.reject(BridgeProtocol.deserializeError(event.data.error));
+  }
+
+  public isBridgeSource(source: MessageEventSource | null): source is Window {
+    const expected = this.iframe?.contentWindow;
+    if (!expected || !source) return false;
+    try {
+      let current = source as Window;
+      while (true) {
+        if (current === expected) return true;
+        const parent = current.parent;
+        if (!parent || parent === current) return false;
+        current = parent;
+      }
+    } catch {
+      return false;
+    }
   }
 
   public handleIframeError(): void {
