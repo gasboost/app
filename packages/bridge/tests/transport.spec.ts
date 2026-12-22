@@ -66,6 +66,7 @@ describe("BridgeTransport", () => {
     });
 
     const readyEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.ready(transport.token),
     });
     Object.defineProperty(readyEvent, "source", {
@@ -87,11 +88,12 @@ describe("BridgeTransport", () => {
         { a: 1 },
         { trace: "transport" },
       ),
-      "*",
+      "https://bridge.example",
     );
     expect(outerWindow.postMessage).not.toHaveBeenCalled();
 
     const responseEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.success("1", transport.token, 3),
     });
     Object.defineProperty(responseEvent, "source", {
@@ -118,6 +120,7 @@ describe("BridgeTransport", () => {
 
     const ready = transport.start();
     const readyEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.ready(transport.token),
     });
     Object.defineProperty(readyEvent, "source", {
@@ -133,6 +136,7 @@ describe("BridgeTransport", () => {
     await Promise.resolve();
 
     const secondEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.success("2", transport.token, "two"),
     });
     Object.defineProperty(secondEvent, "source", {
@@ -141,6 +145,7 @@ describe("BridgeTransport", () => {
     transport.handleMessage(secondEvent);
 
     const thirdEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.success("3", transport.token, "three"),
     });
     Object.defineProperty(thirdEvent, "source", {
@@ -149,6 +154,7 @@ describe("BridgeTransport", () => {
     transport.handleMessage(thirdEvent);
 
     const firstEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.success("1", transport.token, "one"),
     });
     Object.defineProperty(firstEvent, "source", {
@@ -174,6 +180,7 @@ describe("BridgeTransport", () => {
 
     const ready = transport.start();
     const readyEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.ready(transport.token),
     });
     Object.defineProperty(readyEvent, "source", {
@@ -187,6 +194,7 @@ describe("BridgeTransport", () => {
     await Promise.resolve();
 
     const responseEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.success("1", transport.token, {
         contents: '{"id":"user-1"}',
       }),
@@ -218,6 +226,7 @@ describe("BridgeTransport", () => {
 
     const ready = transport.start();
     const readyEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.ready(transport.token),
     });
     Object.defineProperty(readyEvent, "source", {
@@ -231,6 +240,7 @@ describe("BridgeTransport", () => {
     await Promise.resolve();
 
     const wrongTokenEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.success("1", "other-token", "wrong"),
     });
     Object.defineProperty(wrongTokenEvent, "source", {
@@ -239,6 +249,7 @@ describe("BridgeTransport", () => {
     transport.handleMessage(wrongTokenEvent);
 
     const wrongSourceEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.success("1", transport.token, "wrong"),
     });
     Object.defineProperty(wrongSourceEvent, "source", {
@@ -247,6 +258,7 @@ describe("BridgeTransport", () => {
     transport.handleMessage(wrongSourceEvent);
 
     const unrelatedEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: { type: "google:internal" },
     });
     Object.defineProperty(unrelatedEvent, "source", {
@@ -255,6 +267,7 @@ describe("BridgeTransport", () => {
     transport.handleMessage(unrelatedEvent);
 
     const okEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.success("1", transport.token, "ok"),
     });
     Object.defineProperty(okEvent, "source", {
@@ -278,6 +291,7 @@ describe("BridgeTransport", () => {
 
     const ready = transport.start();
     const readyEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.ready(transport.token),
     });
     Object.defineProperty(readyEvent, "source", {
@@ -291,6 +305,7 @@ describe("BridgeTransport", () => {
     await Promise.resolve();
 
     const errorEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.failure("1", transport.token, new TypeError("bad")),
     });
     Object.defineProperty(errorEvent, "source", {
@@ -330,6 +345,7 @@ describe("BridgeTransport", () => {
     const ready = requestTransport.start();
 
     const readyEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.ready(requestTransport.token),
     });
     Object.defineProperty(readyEvent, "source", {
@@ -360,6 +376,7 @@ describe("BridgeTransport", () => {
     const ready = transport.start();
 
     const readyEvent = new MessageEvent("message", {
+      origin: "https://bridge.example",
       data: BridgeProtocol.ready(transport.token),
     });
     Object.defineProperty(readyEvent, "source", {

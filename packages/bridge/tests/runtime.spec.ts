@@ -6,12 +6,15 @@ describe("AppsScriptBridgeRuntime", () => {
   it("listener登録後にwindow.topへREADYを送る", () => {
     const calls: string[] = [];
     const top = {
+      parent: null as unknown,
       postMessage: vi.fn(() => {
         calls.push("ready");
       }),
     };
+    top.parent = top;
     const fakeWindow = {
       top,
+      parent: top,
       addEventListener: vi.fn(() => {
         calls.push("listener");
       }),
@@ -36,10 +39,13 @@ describe("AppsScriptBridgeRuntime", () => {
 
   it("許可originのrequestを委譲してsuccess responseをwindow.topへ返す", async () => {
     const top = {
+      parent: null as unknown,
       postMessage: vi.fn(),
     };
+    top.parent = top;
     const fakeWindow = {
       top,
+      parent: top,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     } as unknown as Window;
@@ -51,6 +57,7 @@ describe("AppsScriptBridgeRuntime", () => {
       window: fakeWindow,
     });
 
+    const source = { postMessage: vi.fn() };
     await runtime.handleMessage(
       new MessageEvent("message", {
         origin: "http://localhost:5173",
@@ -61,7 +68,7 @@ describe("AppsScriptBridgeRuntime", () => {
           { id: "1" },
           { trace: "runtime" },
         ),
-      }),
+      source: source as unknown as Window }),
     );
 
     expect(call).toHaveBeenCalledWith(
@@ -69,7 +76,7 @@ describe("AppsScriptBridgeRuntime", () => {
       { id: "1" },
       { trace: "runtime" },
     );
-    expect(top.postMessage).toHaveBeenCalledWith(
+    expect(source.postMessage).toHaveBeenCalledWith(
       BridgeProtocol.success("1", "token", { ok: true }),
       "http://localhost:5173",
     );
@@ -77,10 +84,13 @@ describe("AppsScriptBridgeRuntime", () => {
 
   it("invalid originと無関係なmessageを無視する", async () => {
     const top = {
+      parent: null as unknown,
       postMessage: vi.fn(),
     };
+    top.parent = top;
     const fakeWindow = {
       top,
+      parent: top,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     } as unknown as Window;
@@ -92,17 +102,18 @@ describe("AppsScriptBridgeRuntime", () => {
       window: fakeWindow,
     });
 
+    const source = { postMessage: vi.fn() };
     await runtime.handleMessage(
       new MessageEvent("message", {
         origin: "https://evil.example",
         data: BridgeProtocol.request("1", "token", "getUser"),
-      }),
+      source: source as unknown as Window }),
     );
     await runtime.handleMessage(
       new MessageEvent("message", {
         origin: "http://localhost:5173",
         data: { type: "google:internal" },
-      }),
+      source: source as unknown as Window }),
     );
 
     expect(call).not.toHaveBeenCalled();
@@ -111,10 +122,13 @@ describe("AppsScriptBridgeRuntime", () => {
 
   it("handler failureをerror responseへserializeする", async () => {
     const top = {
+      parent: null as unknown,
       postMessage: vi.fn(),
     };
+    top.parent = top;
     const fakeWindow = {
       top,
+      parent: top,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     } as unknown as Window;
@@ -125,14 +139,15 @@ describe("AppsScriptBridgeRuntime", () => {
       window: fakeWindow,
     });
 
+    const source = { postMessage: vi.fn() };
     await runtime.handleMessage(
       new MessageEvent("message", {
         origin: "http://localhost:5173",
         data: BridgeProtocol.request("1", "token", "fail"),
-      }),
+      source: source as unknown as Window }),
     );
 
-    expect(top.postMessage).toHaveBeenCalledWith(
+    expect(source.postMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "gasboost:response",
         id: "1",
