@@ -79,14 +79,16 @@ class Gateway {
   }
 }
 
-for (const [emailPassword, appsScript, interrupted] of [
+for (const [emailPassword, appsScript, interrupted, jwt] of [
   [true, false],
   [false, true],
   [true, true],
 ].flatMap(([emailPassword, appsScript]) =>
-  [false, true].map((interrupted) => [emailPassword, appsScript, interrupted]),
+  [false, true].flatMap((interrupted) =>
+    [false, true].map((jwt) => [emailPassword, appsScript, interrupted, jwt]),
+  ),
 )) {
-  test(`real Auth/SheetORM: email=${emailPassword}, GAS=${appsScript}, interrupted=${interrupted}`, async () => {
+  test(`real Auth/SheetORM: email=${emailPassword}, GAS=${appsScript}, interrupted=${interrupted}, jwt=${jwt}`, async () => {
     const authTables = createAuthTables();
     const roleTables = createAuthorizationTables();
     const utilities = new NodeUtilities();
@@ -189,7 +191,7 @@ for (const [emailPassword, appsScript, interrupted] of [
     const auth = new AppsScriptAuth({
       repository,
       session: { storageType: "cache" },
-      runtime: { utilities, session, propertiesService, cacheService },
+      runtime: { utilities, session, propertiesService, cacheService, lockService },
       emailPassword: {
         enabled: emailPassword,
         passwordReset: {
@@ -204,6 +206,7 @@ for (const [emailPassword, appsScript, interrupted] of [
         },
       },
       appsScript: { enabled: appsScript },
+      ...(jwt ? { jwt: { secret: "dGVzdC1zZWNyZXQtdGhhdC1pcy1hdC1sZWFzdC0zMi1ieXRlcy1sb25n", issuer: "bootstrap-test", audience: "bootstrap-test", expiresIn: 60000 } } : {}),
     });
     const authorization = new AppsScriptAuthorization({
       policy: new AuthorizationPolicy({ app: ["manage"] }).linkRole("管理者", {

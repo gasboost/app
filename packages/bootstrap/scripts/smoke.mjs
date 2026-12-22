@@ -34,7 +34,7 @@ try {
         "@gasboost/app": `file:${join(root, app)}`,
         "@gasboost/bootstrap": `file:${join(root, bootstrap)}`,
         "@gasboost/client": client,
-        "@gasboost/auth": "0.17.0",
+        "@gasboost/auth": "0.18.0",
       },
       devDependencies: {
         typescript: "^7.0.2",
@@ -304,7 +304,7 @@ if (false) {
   );
   assert.equal(packed.version, bootstrapVersion);
   assert.equal(packed.dependencies["@gasboost/app"], "^5.5.0");
-  assert.equal(packed.peerDependencies["@gasboost/auth"], "^0.17.0");
+  assert.equal(packed.peerDependencies["@gasboost/auth"], "^0.17.0 || ^0.18.0");
   assert.equal(packed.peerDependencies.react, "^19");
   assert.equal(packed.peerDependenciesMeta.react.optional, true);
   console.log(

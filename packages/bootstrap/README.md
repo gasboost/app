@@ -7,16 +7,16 @@ HTML・テンプレート変数・タイトル・UIはConsumerが生成します
 ## インストール
 
 ```sh
-pnpm add @gasboost/app@^5.7.0 @gasboost/bootstrap@^0.6.0 @gasboost/client@^0.8.0
-pnpm add @gasboost/auth@^0.17.0 @gasboost/auth-sheetorm@^0.7.2 @gasboost/auth-app@^0.12.1
+pnpm add @gasboost/app@^5.7.0 @gasboost/bootstrap@^0.6.1 @gasboost/client@^0.9.0
+pnpm add @gasboost/auth@^0.18.0 @gasboost/auth-sheetorm@^0.7.3 @gasboost/auth-app@^0.13.0
 ```
 
-標準登録と復旧には公開済みAuth 0.17.0のRegistration / Account APIとRepository APIを使用します。
+標準登録と復旧には公開済みAuth 0.18.0のRegistration / Account APIとRepository APIを使用します。
 Auth / DB / Password Resetの同期APIを既存のawaitで受け入れます。
 `authRepository` はAuthが公開する `AppsScriptAuthRepository` 型をそのまま使用します。
 AuthやClientをruntime importしません。
 
-0.5.xからの移行時はAuthを `^0.17.0`、Auth SheetORMを `^0.7.2`、Auth Appを `^0.12.1` に更新してください。
+0.5.xからの移行時はAuthを `^0.18.0`、Auth SheetORMを `^0.7.3`、Auth Appを `^0.13.0` に更新してください。
 `handle()` / `handlers().initializeApp` / `BootstrapOptions` の呼び方や公開状態は変わりません。
 `authRepository` は引き続きAuthと同じインスタンスを渡し、DTOへIdentityや認証情報を追加する必要はありません。
 Clientは既存APIを使用するためversion bumpはありません。
@@ -273,8 +273,8 @@ User欠落やAccountとUserの矛盾はエラーにし、User行を自動作成�
 
 CIは `integration/package.json` の公開済みレジストリ版をインストールし、
 実Auth型とのConsumer型チェックと結合テストを実行します。未マージソースのcheckoutは行いません。
-Auth 0.17.0 / Auth SheetORM 0.7.2 / SheetORM 4.0.0 / Fake Node 0.3.0 / Fake Core 0.4.0の公開版で検証します。
-App 5.7.0 / Client 0.8.0とAuth 0.17.0 / Auth SheetORM 0.7.2 / Auth App 0.12.1の公開後にBootstrap 0.6.0を公開します。
+Auth 0.18.0 / Auth SheetORM 0.7.3 / SheetORM 4.0.0 / Fake Node 0.3.0 / Fake Core 0.4.0の公開版で検証します。
+Auth 0.17 と 0.18 の両方を peer として許容し、JWT モードを含む結合テストを Auth 0.18.0 と Auth SheetORM 0.7.3 で実行します。
 
 ```sh
 npm --prefix packages/bootstrap/integration install --ignore-scripts --no-audit --package-lock=false

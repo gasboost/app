@@ -1,6 +1,6 @@
 {
   "name": "@gasboost/bootstrap",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "First-run initialization for Google Apps Script web applications.",
   "license": "MIT",
   "repository": {
@@ -34,15 +34,15 @@
     "@gasboost/app": "workspace:^5.5.0"
   },
   "devDependencies": {
-    "@types/google-apps-script": "^2.0.12",
+    "@gasboost/auth": "0.18.0",
     "@gasboost/client": "workspace:*",
-    "@gasboost/auth": "0.17.0",
-    "react": "^19",
-    "react-dom": "^19",
+    "@testing-library/react": "^16.3.3",
+    "@types/google-apps-script": "^2.0.12",
     "@types/react": "^19.2.18",
     "@types/react-dom": "~19.2.7",
-    "@testing-library/react": "^16.3.3",
-    "jsdom": "^30.0.1"
+    "jsdom": "^30.0.1",
+    "react": "^19",
+    "react-dom": "^19"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -55,7 +55,7 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@gasboost/auth": "^0.17.0",
+    "@gasboost/auth": "^0.17.0 || ^0.18.0",
     "react": "^19"
   },
   "peerDependenciesMeta": {
