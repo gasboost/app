@@ -61,6 +61,7 @@ describe("AppsScriptBridge", () => {
     const postMessage = vi.fn(() => calls.push("ready"));
     const listeners: Array<(event: MessageEvent) => void> = [];
     const fakeWindow = {
+      parent: { postMessage, parent: null as unknown },
       top: { postMessage },
       addEventListener: (
         _type: string,
@@ -70,6 +71,7 @@ describe("AppsScriptBridge", () => {
         calls.push("listener");
       },
     };
+    fakeWindow.parent.parent = fakeWindow.parent;
     const requests: Array<{
       resolve: (value: unknown) => void;
       reject: (error: Error) => void;
@@ -128,7 +130,7 @@ describe("AppsScriptBridge", () => {
           { a: 1, b: 2 },
           { "@example/trace": { id: "trace" } },
         ),
-      }),
+      source: fakeWindow.parent as unknown as Window }),
     );
     listeners[0](
       new MessageEvent("message", {
@@ -136,13 +138,13 @@ describe("AppsScriptBridge", () => {
         data: BridgeProtocol.request("2", "token", "sum", undefined, {
           "@example/trace": { id: "empty-input" },
         }),
-      }),
+      source: fakeWindow.parent as unknown as Window }),
     );
     listeners[0](
       new MessageEvent("message", {
         origin: "https://parent.example",
         data: BridgeProtocol.request("3", "token", "sum"),
-      }),
+      source: fakeWindow.parent as unknown as Window }),
     );
     await vi.waitFor(() => expect(requests).toHaveLength(3));
     expect(requests[0].input).toEqual([

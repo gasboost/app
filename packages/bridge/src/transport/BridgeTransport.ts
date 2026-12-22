@@ -34,6 +34,7 @@ export class BridgeTransport implements Transport {
   public readonly token: string;
   public iframe: HTMLIFrameElement | null = null;
   public bridgeWindow: Window | null = null;
+  public bridgeOrigin: string | null = null;
   public readyPromise: Promise<void> | null = null;
   public readyResolve: (() => void) | null = null;
   public readyReject: ((error: unknown) => void) | null = null;
@@ -93,7 +94,7 @@ export class BridgeTransport implements Transport {
 
           this.bridgeWindow.postMessage(
             BridgeProtocol.request(id, this.token, name, input, metadata),
-            this.targetOrigin,
+            this.bridgeOrigin!,
           );
         }),
     );
@@ -161,6 +162,7 @@ export class BridgeTransport implements Transport {
     }
 
     this.bridgeWindow = null;
+    this.bridgeOrigin = null;
   }
 
   public handleMessage(event: MessageEvent): void {
@@ -169,7 +171,11 @@ export class BridgeTransport implements Transport {
     }
 
     if (BridgeProtocol.isReady(event.data, this.token)) {
+      if (this.bridgeWindow || !event.origin || event.origin === "null" ||
+          (this.targetOrigin !== "*" && event.origin !== this.targetOrigin) ||
+          !this.isBridgeSource(event.source)) return;
       this.bridgeWindow = event.source as Window | null;
+      this.bridgeOrigin = event.origin;
 
       if (this.readyTimeout) {
         clearTimeout(this.readyTimeout);
@@ -184,7 +190,7 @@ export class BridgeTransport implements Transport {
 
     if (
       !BridgeProtocol.isResponse(event.data, this.token) ||
-      event.source !== this.bridgeWindow
+      event.source !== this.bridgeWindow || event.origin !== this.bridgeOrigin
     ) {
       return;
     }
@@ -218,6 +224,22 @@ export class BridgeTransport implements Transport {
     }
 
     request.reject(BridgeProtocol.deserializeError(event.data.error));
+  }
+
+  public isBridgeSource(source: MessageEventSource | null): source is Window {
+    const expected = this.iframe?.contentWindow;
+    if (!expected || !source) return false;
+    try {
+      let current = source as Window;
+      while (true) {
+        if (current === expected) return true;
+        const parent = current.parent;
+        if (!parent || parent === current) return false;
+        current = parent;
+      }
+    } catch {
+      return false;
+    }
   }
 
   public handleIframeError(): void {

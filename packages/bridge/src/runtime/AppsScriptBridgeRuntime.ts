@@ -41,8 +41,12 @@ export class AppsScriptBridgeRuntime {
     this.window.addEventListener("message", this.onMessage);
     this.started = true;
 
-    for (const origin of this.allowedOrigins) {
-      this.window.top?.postMessage(BridgeProtocol.ready(this.token), origin);
+    let ancestor = this.window;
+    while (ancestor !== ancestor.parent) {
+      ancestor = ancestor.parent;
+      for (const origin of this.allowedOrigins) {
+        ancestor.postMessage(BridgeProtocol.ready(this.token), origin);
+      }
     }
   }
 
@@ -61,7 +65,8 @@ export class AppsScriptBridgeRuntime {
     if (
       this.disposed ||
       !this.allowedOrigins.has(event.origin) ||
-      !BridgeProtocol.isRequest(event.data, this.token)
+      !BridgeProtocol.isRequest(event.data, this.token) ||
+      !event.source
     ) {
       return;
     }
@@ -75,12 +80,12 @@ export class AppsScriptBridgeRuntime {
               event.data.input,
               event.data.metadata,
             );
-      this.window.top?.postMessage(
+      (event.source as Window).postMessage(
         BridgeProtocol.success(event.data.id, this.token, result),
         event.origin,
       );
     } catch (error) {
-      this.window.top?.postMessage(
+      (event.source as Window).postMessage(
         BridgeProtocol.failure(event.data.id, this.token, error),
         event.origin,
       );

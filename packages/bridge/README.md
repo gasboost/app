@@ -92,3 +92,9 @@ await client.createEmployee({ name: "Taro", email: "taro@example.com" });
 metadata は request envelope → iframe runtime → GAS RPC の第2引数 → `AppsScript.dispatch` → middleware へ渡されます。input に混ぜず、namespace / schema の意味も解釈しません。request の `token` は bridge の通信相関・検証用であり、RPC metadata 内の値とは独立しています。metadata 未指定の既存 request も受け付けます。FetchTransport による Vite Local RPC の受信側対応は別 Issue `gasboost/dev#60` の範囲です。
 
 metadata-only RPC の input は Bridge 内では未指定のまま中継し、最終的な `AppsScriptTransport` が GAS へ送る際に `null` に変換します。GAS 側の `invocation.input` と handler は `null` を受け取り、metadata は独立して保持します。
+
+## GAS hosted frontend
+
+A SPA running inside GAS A HTML Service can create a `BridgeTransport` for GAS B or C with the same API as an external frontend. GAS B/C must allow the exact origin of GAS A's HTML Service document in `allowedOrigins`. The runtime announces READY to each ancestor with an exact configured target origin; the transport pins the READY source and origin for RPC. Set `targetOrigin` to the exact origin when known. HTML Service origins may vary between deployments, so inspect the actual SPA document origin and configure each deployment explicitly. Avoid wildcard allowed origins.
+
+The nested frame path has been checked by the issue's standalone GAS proof of concept. The package implementation has not been deployed to GAS for end to end validation.
